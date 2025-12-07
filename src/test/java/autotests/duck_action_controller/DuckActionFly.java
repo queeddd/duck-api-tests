@@ -1,94 +1,68 @@
 package autotests.duck_action_controller;
 
+import autotests.clients.DuckActionsClient;
+import autotests.payloads.BodyCreateDuck;
+import autotests.payloads.ResponseMessageDuck;
 import com.consol.citrus.TestCaseRunner;
 import com.consol.citrus.annotations.CitrusResource;
 import com.consol.citrus.annotations.CitrusTest;
-import com.consol.citrus.testng.spring.TestNGCitrusSpringSupport;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.testng.annotations.Optional;
 import org.testng.annotations.Test;
 
-import static com.consol.citrus.http.actions.HttpActionBuilder.http;
-import static com.consol.citrus.validation.DelegatingPayloadVariableExtractor.Builder.fromBody;
-
-public class DuckActionFly extends TestNGCitrusSpringSupport {
-    String url = "http://localhost:2222";
+public class DuckActionFly extends DuckActionsClient {
 
     @Test(description = "Проверка полета уточки с крыльями Active")
     @CitrusTest
     public void activeWingsFly(@Optional @CitrusResource TestCaseRunner runner) {
-        createDuck(runner, "green", 1.18, "plastic", "quack", "ACTIVE");
-        duckFly(runner, getIdCreatedDuck(runner));
-        validateResponse(runner, "{\n \"message\": \"I am flying :)\"\n}");
+        BodyCreateDuck duckProperties = new BodyCreateDuck();
+        duckProperties.setColor("green");
+        duckProperties.setHeight(1.18);
+        duckProperties.setMaterial("plastic");
+        duckProperties.setSound("quack");
+        duckProperties.setWingsState(BodyCreateDuck.WingsState.ACTIVE);
+
+        createDuck(runner, duckProperties);
+        duckFly(runner, getId(runner));
+
+        validateResponseString(runner, HttpStatus.OK, "{\n \"message\": \"I am flying :)\"\n}");
     }
 
     @Test(description = "Проверка полета уточки с крыльями Fixed")
     @CitrusTest
     public void fixedWingsFly(@Optional @CitrusResource TestCaseRunner runner) {
-        createDuck(runner, "orange", 2.25, "wood", "quack", "FIXED");
-        duckFly(runner, getIdCreatedDuck(runner));
-        validateResponse(runner, "{\n \"message\": \"I can not fly :C\"\n}");
+        BodyCreateDuck duckProperties = new BodyCreateDuck();
+        duckProperties.setColor("orange");
+        duckProperties.setHeight(2.25);
+        duckProperties.setMaterial("wood");
+        duckProperties.setSound("quack");
+        duckProperties.setWingsState(BodyCreateDuck.WingsState.FIXED);
+
+        createDuck(runner, duckProperties);
+        duckFly(runner, getId(runner));
+
+        ResponseMessageDuck expectedResponse = new ResponseMessageDuck();
+        expectedResponse.setMessage("I can not fly :C");
+
+        validateResponsePayload(runner, HttpStatus.OK, expectedResponse);
     }
 
     @Test(description = "Проверка полета уточки с крыльями Undefined")
     @CitrusTest
     public void undefinedWingsFly(@Optional @CitrusResource TestCaseRunner runner) {
-        createDuck(runner, "red", 3.12, "rubber", "quack", "UNDEFINED");
-        duckFly(runner, getIdCreatedDuck(runner));
-        validateResponse(runner, "{\n \"message\": \"Wings are not detected :(\"\n}");
-    }
+        BodyCreateDuck duckProperties = new BodyCreateDuck();
+        duckProperties.setColor("red");
+        duckProperties.setHeight(3.12);
+        duckProperties.setMaterial("rubber");
+        duckProperties.setSound("quack");
+        duckProperties.setWingsState(BodyCreateDuck.WingsState.UNDEFINED);
 
-    //создание уточки
-    public void createDuck(TestCaseRunner runner, String color, double height, String material, String sound, String wingsState) {
-        runner.$(
-                http()
-                        .client(url)
-                        .send()
-                        .post("/api/duck/create")
-                        .message()
-                        .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .body("{\n" +
-                                "\"color\": \"" + color + "\",\n" +
-                                "\"height\": " + height + ",\n" +
-                                "\"material\": \"" + material + "\",\n" +
-                                "\"sound\": \"" + sound + "\",\n" +
-                                "\"wingsState\": \"" + wingsState + "\"}"));
-    }
+        createDuck(runner, duckProperties);
+        duckFly(runner, getId(runner));
 
-    //Получение id созданной уточки
-    public String getIdCreatedDuck(TestCaseRunner runner) {
-        runner.$(
-                http()
-                        .client(url)
-                        .receive()
-                        .response()
-                        .message()
-                        .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .extract(fromBody().expression("$.id", "duckId"))
-        );
-        return "${duckId}";
-    }
+        ResponseMessageDuck expectedResponse = new ResponseMessageDuck();
+        expectedResponse.setMessage("Wings are not detected :(");
 
-    //Запрос - лететь
-    public void duckFly(TestCaseRunner runner, String id) {
-        runner.$(
-                http()
-                        .client(url)
-                        .send()
-                        .get("/api/duck/action/fly")
-                        .queryParam("id", id));
-    }
-
-    //валидация ответа
-    public void validateResponse(TestCaseRunner runner, String responseMessage) {
-        runner.$(
-                http()
-                        .client(url)
-                        .receive()
-                        .response(HttpStatus.OK)
-                        .message()
-                        .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .body(responseMessage));
+        validateResponsePayload(runner, HttpStatus.OK, expectedResponse);
     }
 }
