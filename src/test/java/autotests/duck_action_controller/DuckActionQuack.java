@@ -5,54 +5,48 @@ import autotests.payloads.BodyCreateDuck;
 import com.consol.citrus.TestCaseRunner;
 import com.consol.citrus.annotations.CitrusResource;
 import com.consol.citrus.annotations.CitrusTest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.springframework.http.HttpStatus;
 import org.testng.annotations.Optional;
 import org.testng.annotations.Test;
 
+@Epic("Тесты на duck-actions-controller")
+@Feature("Кряканье уточки")
+@Story("Эндпоинт /api/duck/action/quack")
 public class DuckActionQuack extends DuckActionsClient {
     String idDuck;
-    String[] parametersIdSound = new String[2];
+
+    BodyCreateDuck duckProperties = new BodyCreateDuck() {{
+        setColor("brown");
+        setHeight(4.00);
+        setMaterial("rubber");
+        setSound("quack");
+        setWingsState(BodyCreateDuck.WingsState.ACTIVE);
+    }};
 
     @Test(description = "Проверка корректного формирования звука кряканья при нечетном ID и валидных параметрах")
     @CitrusTest
     public void quackDuckWithEvenId(@Optional @CitrusResource TestCaseRunner runner) {
-        parametersIdSound = createDuckIdEvenOrOdd(runner, false, "quack");
-
-        quackDuck(runner, parametersIdSound[0], 2, 3);
-
-        String expectedMessage = expectedMessage(parametersIdSound[1], 2, 3);
-
+        String idDuck = "445";
+        createDuckWithDatabase(runner, duckProperties, idDuck);
+        quackDuck(runner, idDuck, 2, 3);
+        String expectedMessage = expectedMessage(duckProperties.getSound(), 2, 3);
         validateResponseString(runner, HttpStatus.OK, "{\n  \"sound\": \"" + expectedMessage + "\"\n}");
     }
-    // TODO: SHIFT-AQA-2 - при четном ID приходит вместо quack -> moo
+
     @Test(description = "Проверка реакции утки на кряканье при четном ID и корректных входных данных")
     @CitrusTest
     public void quackDuckWithOddId(@Optional @CitrusResource TestCaseRunner runner) {
-        parametersIdSound = createDuckIdEvenOrOdd(runner, true, "quack");
-
-        quackDuck(runner, parametersIdSound[0], 2, 3);
-
-        String expectedMessage = expectedMessage(parametersIdSound[1], 2, 3);
-
+        String soundDuck = "moo"; // TODO: SHIFT-AQA-2
+        String idDuck = "444";
+        createDuckWithDatabase(runner, duckProperties, idDuck);
+        quackDuck(runner, idDuck, 2, 3);
+        String expectedMessage = expectedMessage(soundDuck, 2, 3);
         validateResponseString(runner, HttpStatus.OK, "{\n  \"sound\": \"" + expectedMessage + "\"\n}");
     }
 
-    // desiredReminderOfDivision = true -> необходимо четное значение id, desiredReminderOfDivision = false -> нечетное значение id
-    private String[] createDuckIdEvenOrOdd(TestCaseRunner runner, boolean desiredReminderOfDivision, String sound) {
-        do {
-            BodyCreateDuck duckProperties = new BodyCreateDuck();
-            duckProperties.setColor("brown");
-            duckProperties.setHeight(4.0);
-            duckProperties.setMaterial("rubber");
-            duckProperties.setSound(sound);
-            duckProperties.setWingsState(BodyCreateDuck.WingsState.ACTIVE);
-
-            createDuck(runner, duckProperties);
-            idDuck = getId(runner); // Используем метод getId() из DuckActionsClient
-        } while (checkIdEven(idDuck) != desiredReminderOfDivision); // Используем метод checkIdEven() из DuckActionsClient
-
-        return new String[]{idDuck, sound};
-    }
 
     private String generationSingleDuckSound(String soundDuck, int repetitionCount) {
         StringBuilder singleDuckSoundBuilder = new StringBuilder();

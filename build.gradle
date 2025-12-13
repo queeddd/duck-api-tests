@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'io.qameta.allure' version '2.9.6'
 }
 
 group = 'autotests'
@@ -19,6 +20,9 @@ dependencies {
     testImplementation group: 'org.slf4j', name: 'slf4j-reload4j', version: '2.0.7'
 
     testImplementation group: 'org.projectlombok', name: 'lombok', version: '1.18.28'
+
+    testImplementation group: 'com.consol.citrus', name: 'citrus-sql', version: '3.4.0'
+    testImplementation group: 'com.h2database', name: 'h2', version: '1.4.196'
 }
 
 test {

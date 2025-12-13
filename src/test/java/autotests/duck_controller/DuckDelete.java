@@ -6,28 +6,35 @@ import autotests.payloads.ResponseMessageDuck;
 import com.consol.citrus.TestCaseRunner;
 import com.consol.citrus.annotations.CitrusResource;
 import com.consol.citrus.annotations.CitrusTest;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.springframework.http.HttpStatus;
 import org.testng.annotations.Optional;
 import org.testng.annotations.Test;
 
+@Epic("Тесты на duck-controller")
+@Feature("Удаление уточки")
+@Story("Эндпоинт /api/duck/delete")
 public class DuckDelete extends DuckActionsClient {
 
-    @Test(description = "Создание уточки, удаление и проверка корректного ответа сервера")
+    BodyCreateDuck duckProperties = new BodyCreateDuck() {{
+        setColor("grey");
+        setHeight(1.43);
+        setMaterial("rubber");
+        setSound("quack");
+        setWingsState(BodyCreateDuck.WingsState.ACTIVE);
+    }};
+
+    ResponseMessageDuck expectedResponse = new ResponseMessageDuck();
+
+    @Test(description = "Проверка удаления уточки")
     @CitrusTest
     public void successDeleteDuck(@Optional @CitrusResource TestCaseRunner runner) {
-        BodyCreateDuck duckProperties = new BodyCreateDuck();
-        duckProperties.setColor("grey");
-        duckProperties.setHeight(1.43);
-        duckProperties.setMaterial("rubber");
-        duckProperties.setSound("quack");
-        duckProperties.setWingsState(BodyCreateDuck.WingsState.ACTIVE);
-
-        createDuck(runner, duckProperties);
-        deleteDuck(runner, getId(runner));
-
-        ResponseMessageDuck expectedResponse = new ResponseMessageDuck();
+        String idDuck = "1234567";
+        createDuckWithDatabase(runner, duckProperties, idDuck);
+        deleteDuck(runner, idDuck);
         expectedResponse.setMessage("Duck is deleted");
-
         validateResponsePayload(runner, HttpStatus.OK, expectedResponse);
     }
 }
